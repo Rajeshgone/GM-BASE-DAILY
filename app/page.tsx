@@ -30,6 +30,7 @@ const SELECTORS = {
 
 type AppStatus = "idle" | "connecting" | "ready" | "confirming" | "pending" | "success" | "error";
 type LeaderboardEntry = { address: string; totalGMs: string };
+type LeaderboardPayloadEntry = { address: string; totalGMs: string | number };
 type ChainStats = {
   totalGMs: string;
   streak: string;
@@ -232,7 +233,7 @@ export default function Home() {
       })
       .then((payload) => {
         if (!Array.isArray(payload.entries)) throw new Error("Leaderboard response must contain an entries array.");
-        const entries = payload.entries.filter((item): item is LeaderboardEntry => {
+        const entries = payload.entries.filter((item): item is LeaderboardPayloadEntry => {
           if (!item || typeof item !== "object") return false;
           const candidate = item as { address?: unknown; totalGMs?: unknown };
           return typeof candidate.address === "string"
