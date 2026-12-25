@@ -1,0 +1,36 @@
+name: Foundry Tests
+
+on:
+  pull_request:
+    paths:
+      - "contracts/**"
+      - ".github/workflows/foundry.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  foundry:
+    name: forge test (BaseGM)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Install forge-std test library
+        run: forge install foundry-rs/forge-std --no-commit
+
+      - name: Show Foundry version
+        run: forge --version
+
+      - name: Run BaseGM tests
+        run: forge test -vvv
