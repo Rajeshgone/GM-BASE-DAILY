@@ -56,3 +56,7 @@ footer { max-width:1000px; margin:34px auto 0; padding:25px 28px 32px; display:f
 .leaderboard-note h2 { margin:6px 0 0; color:#1d3564; font-size:18px; letter-spacing:-.035em; }
 .leaderboard-note p { max-width:330px; margin:0; color:#7a88a6; font-size:12px; line-height:1.6; }
 @media(max-width:640px) { .leaderboard-note { flex-direction:column; align-items:flex-start; gap:10px; padding:19px; } .leaderboard-note p { max-width:none; } }
+
+.check-tx-button { margin-top:10px; padding:7px 12px; border:1px solid rgba(0,82,255,.18); border-radius:999px; color:#0754e8; background:#f5f8ff; font-size:11px; font-weight:750; cursor:pointer; }
+.check-tx-button:hover { background:#eaf1ff; }
+.check-tx-button:focus-visible { outline:3px solid rgba(0,82,255,.2); outline-offset:2px; }
