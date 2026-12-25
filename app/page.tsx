@@ -20,6 +20,7 @@ const BUILDER_CODE = "bc_snyv7frr";
 const ERC_8021_MARKER = "80218021802180218021802180218021";
 const CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_BASEGM_CONTRACT_ADDRESS?.trim() ?? "";
 const IS_CONFIGURED = /^0x[a-fA-F0-9]{40}$/.test(CONTRACT_ADDRESS);
+const LEADERBOARD_API_URL = process.env.NEXT_PUBLIC_BASEGM_LEADERBOARD_API_URL?.trim() ?? "";
 const SELECTORS = {
   sayGM: "0x25406903",
   getUserStats: "0x4e43603a",
@@ -28,6 +29,7 @@ const SELECTORS = {
 } as const;
 
 type AppStatus = "idle" | "connecting" | "ready" | "confirming" | "pending" | "success" | "error";
+type LeaderboardEntry = { address: string; totalGMs: string };
 type ChainStats = {
   totalGMs: string;
   streak: string;
@@ -94,6 +96,8 @@ export default function Home() {
   const [txHash, setTxHash] = useState("");
   const [stats, setStats] = useState<ChainStats>(EMPTY_STATS);
   const [refreshing, setRefreshing] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [leaderboardStatus, setLeaderboardStatus] = useState<"disabled" | "loading" | "ready" | "error">("disabled");
 
   const providerLabel = useMemo(() => {
     if (!address) return "";
@@ -213,6 +217,44 @@ export default function Home() {
       provider?.removeListener?.("chainChanged", handleChain);
     };
   }, [getProvider]);
+
+  useEffect(() => {
+    if (!IS_CONFIGURED || !LEADERBOARD_API_URL) {
+      setLeaderboardStatus("disabled");
+      return;
+    }
+    let cancelled = false;
+    setLeaderboardStatus("loading");
+    fetch(LEADERBOARD_API_URL, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Leaderboard service returned HTTP ${response.status}.`);
+        return response.json() as Promise<{ entries?: unknown }>;
+      })
+      .then((payload) => {
+        if (!Array.isArray(payload.entries)) throw new Error("Leaderboard response must contain an entries array.");
+        const entries = payload.entries.filter((item): item is LeaderboardEntry => {
+          if (!item || typeof item !== "object") return false;
+          const candidate = item as { address?: unknown; totalGMs?: unknown };
+          return typeof candidate.address === "string"
+            && /^0x[a-fA-F0-9]{40}$/.test(candidate.address)
+            && (typeof candidate.totalGMs === "string" || typeof candidate.totalGMs === "number")
+            && /^\\d+$/.test(String(candidate.totalGMs));
+        }).map((entry) => ({ address: entry.address, totalGMs: String(entry.totalGMs) }));
+        entries.sort((a, b) => {
+          const left = BigInt(a.totalGMs);
+          const right = BigInt(b.totalGMs);
+          return left === right ? 0 : left > right ? -1 : 1;
+        });
+        if (!cancelled) {
+          setLeaderboard(entries.slice(0, 10));
+          setLeaderboardStatus("ready");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLeaderboardStatus("error");
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   async function connectWallet() {
     if (!IS_CONFIGURED) {
@@ -372,7 +414,23 @@ export default function Home() {
 
       <section className="leaderboard-note" aria-label="Leaderboard status">
         <div><span className="label">LIFETIME LEADERBOARD</span><h2>Ranked by total onchain GMs</h2></div>
-        <p>{IS_CONFIGURED ? "The ranking is built from GMRecorded contract events. The event indexer must be configured before wallet rankings can be shown here." : "The leaderboard will become available after the Base Mainnet contract is deployed and its event indexer is configured."}</p>
+        {!IS_CONFIGURED
+          ? <p>The leaderboard will become available after the Base Mainnet contract is deployed.</p>
+          : leaderboardStatus === "disabled"
+            ? <p>Contract events are ready for indexing. Configure the leaderboard API URL after connecting a production event indexer.</p>
+            : leaderboardStatus === "loading"
+              ? <p>Loading lifetime rankings…</p>
+              : leaderboardStatus === "error"
+                ? <p>Leaderboard data is temporarily unavailable. Check the indexer service configuration.</p>
+                : leaderboard.length === 0
+                  ? <p>No indexed GM check-ins yet.</p>
+                  : <ol className="leaderboard-list">{leaderboard.map((entry, index) => (
+                      <li key={entry.address}>
+                        <span className="rank">{index + 1}</span>
+                        <span className="leader-address">{shortAddress(entry.address)}</span>
+                        <strong>{entry.totalGMs} GMs</strong>
+                      </li>
+                    ))}</ol>}
       </section>
 
       <footer><span>Built for Base · UTC daily reset</span><span className="builder-code">ERC-8021 · {BUILDER_CODE}</span></footer>
