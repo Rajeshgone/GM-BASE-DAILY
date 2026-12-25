@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   decodeGMLog,
@@ -14,11 +15,13 @@ export const maxDuration = 60;
 const CHAIN_ID = 8453;
 const CONFIRMATION_DEPTH = 20;
 const MAX_BLOCK_RANGE = 500;
+const HASH_CHECKPOINT_INTERVAL = 20;
 
 type Checkpoint = {
   last_scanned_block: number;
   last_scanned_block_hash: string | null;
 };
+type StoredBlockHash = { block_number: number; block_hash: string };
 type RpcLog = Record<string, unknown>;
 
 function jsonError(message: string, status: number) {
@@ -27,9 +30,7 @@ function jsonError(message: string, status: number) {
 
 function authOk(request: NextRequest) {
   const secret = requiredEnv("CRON_SECRET");
-  const authorization = request.headers.get("authorization");
-  const cronHeader = request.headers.get("x-vercel-cron");
-  return authorization === `Bearer ${secret}` || cronHeader === "1" && authorization === `Bearer ${secret}`;
+  return request.headers.get("authorization") === `Bearer ${secret}`;
 }
 
 async function getBlockHash(blockNumber: number): Promise<string> {
@@ -63,15 +64,79 @@ async function rebuildWallet(address: string, contract: string) {
   });
 }
 
+async function acquireLock(contract: string, token: string): Promise<boolean> {
+  return supabaseRequest<boolean>("rpc/try_acquire_basegm_indexer_lock", {
+    method: "POST",
+    body: JSON.stringify({
+      p_chain_id: CHAIN_ID,
+      p_contract_address: contract,
+      p_lock_token: token,
+      p_lease_seconds: 120,
+    }),
+  });
+}
+
+async function releaseLock(contract: string, token: string) {
+  await supabaseRequest("rpc/release_basegm_indexer_lock", {
+    method: "POST",
+    body: JSON.stringify({
+      p_chain_id: CHAIN_ID,
+      p_contract_address: contract,
+      p_lock_token: token,
+    }),
+  });
+}
+
+async function findCommonAncestor(
+  contract: string,
+  deploymentBlock: number,
+  checkpoint: number,
+  checkpointHash: string | null,
+): Promise<{ block: number; hash: string | null }> {
+  if (checkpoint < deploymentBlock) return { block: deploymentBlock - 1, hash: null };
+
+  if (checkpointHash && await getBlockHash(checkpoint) === checkpointHash) {
+    return { block: checkpoint, hash: checkpointHash };
+  }
+
+  let cursor = checkpoint + 1;
+  while (cursor > deploymentBlock) {
+    const rows = await supabaseRequest<StoredBlockHash[]>(
+      `basegm_indexer_block_hashes?select=block_number,block_hash&chain_id=eq.${CHAIN_ID}&contract_address=eq.${contract}&block_number=lt.${cursor}&order=block_number.desc&limit=500`
+    );
+    if (rows.length === 0) break;
+    for (const row of rows) {
+      if (await getBlockHash(row.block_number) === row.block_hash.toLowerCase()) {
+        return { block: row.block_number, hash: row.block_hash.toLowerCase() };
+      }
+    }
+    cursor = rows[rows.length - 1].block_number;
+  }
+  return { block: deploymentBlock - 1, hash: null };
+}
+
 export async function GET(request: NextRequest) {
+  let contract = "";
+  let lockToken = "";
+  let lockAcquired = false;
+
   try {
     if (!authOk(request)) return jsonError("Unauthorized.", 401);
 
-    const contract = requiredEnv("BASEGM_CONTRACT_ADDRESS").toLowerCase();
+    contract = requiredEnv("BASEGM_CONTRACT_ADDRESS").toLowerCase();
     if (!/^0x[a-f0-9]{40}$/.test(contract)) return jsonError("BASEGM_CONTRACT_ADDRESS is invalid.", 500);
     const deploymentBlock = Number(requiredEnv("BASEGM_DEPLOYMENT_BLOCK"));
     if (!Number.isSafeInteger(deploymentBlock) || deploymentBlock < 0) {
       return jsonError("BASEGM_DEPLOYMENT_BLOCK must be a non-negative integer.", 500);
+    }
+
+    lockToken = randomUUID();
+    lockAcquired = await acquireLock(contract, lockToken);
+    if (!lockAcquired) {
+      return NextResponse.json(
+        { ok: true, skipped: true, reason: "Another indexer run holds the lock." },
+        { status: 202, headers: { "Retry-After": "30" } }
+      );
     }
 
     const latestHex = await rpc<string>("eth_blockNumber", []);
@@ -88,18 +153,21 @@ export async function GET(request: NextRequest) {
     let checkpointHash = checkpointRows[0]?.last_scanned_block_hash ?? null;
     let rolledBack = false;
 
-    if (checkpoint >= deploymentBlock && checkpointHash) {
-      const actualHash = await getBlockHash(checkpoint);
-      if (actualHash !== checkpointHash) {
-        const rewindTo = Math.max(deploymentBlock - 1, checkpoint - 64);
+    if (checkpoint >= deploymentBlock) {
+      const ancestor = await findCommonAncestor(contract, deploymentBlock, checkpoint, checkpointHash);
+      if (ancestor.block < checkpoint) {
         const removed = await supabaseRequest<Array<{ user_address: string }>>(
-          `basegm_events?chain_id=eq.${CHAIN_ID}&contract_address=eq.${contract}&block_number=gt.${rewindTo}&select=user_address`,
+          `basegm_events?chain_id=eq.${CHAIN_ID}&contract_address=eq.${contract}&block_number=gt.${ancestor.block}&select=user_address`,
           { method: "DELETE", headers: { Prefer: "return=representation" } }
         );
         const affected = [...new Set((removed ?? []).map((row) => row.user_address.toLowerCase()))];
+        await supabaseRequest(
+          `basegm_indexer_block_hashes?chain_id=eq.${CHAIN_ID}&contract_address=eq.${contract}&block_number=gt.${ancestor.block}`,
+          { method: "DELETE" }
+        );
         for (const address of affected) await rebuildWallet(address, contract);
-        checkpoint = rewindTo;
-        checkpointHash = checkpoint >= deploymentBlock ? await getBlockHash(checkpoint) : null;
+        checkpoint = ancestor.block;
+        checkpointHash = ancestor.hash;
         rolledBack = true;
       }
     }
@@ -139,7 +207,30 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const endHash = await getBlockHash(toBlock);
+    // Persist periodic canonical block hashes so even a deep reorg can walk
+    // backwards to a known common ancestor instead of assuming a fixed depth.
+    const hashBlocks = new Set<number>();
+    for (let block = fromBlock; block <= toBlock; block += HASH_CHECKPOINT_INTERVAL) hashBlocks.add(block);
+    hashBlocks.add(toBlock);
+    const blockHashRows: StoredBlockHash[] = [];
+    for (const blockNumber of hashBlocks) {
+      blockHashRows.push({ block_number: blockNumber, block_hash: await getBlockHash(blockNumber) });
+    }
+    await supabaseRequest(
+      "basegm_indexer_block_hashes?on_conflict=chain_id,contract_address,block_number",
+      {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify(blockHashRows.map((row) => ({
+          chain_id: CHAIN_ID,
+          contract_address: contract,
+          ...row,
+        }))),
+      }
+    );
+
+    const endHash = blockHashRows.find((row) => row.block_number === toBlock)?.block_hash
+      ?? await getBlockHash(toBlock);
     await supabaseRequest("basegm_indexer_checkpoints?on_conflict=chain_id,contract_address", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
@@ -158,10 +249,19 @@ export async function GET(request: NextRequest) {
       indexedThrough: toBlock,
       safeHead,
       events: decoded.length,
+      hashCheckpoints: blockHashRows.length,
       rolledBack,
     });
   } catch (error) {
     console.error("BaseGM indexer failed:", error);
     return jsonError(error instanceof Error ? error.message : "Indexer failed.", 500);
+  } finally {
+    if (lockAcquired && contract && lockToken) {
+      try {
+        await releaseLock(contract, lockToken);
+      } catch (error) {
+        console.error("BaseGM indexer lock release failed:", error);
+      }
+    }
   }
 }
