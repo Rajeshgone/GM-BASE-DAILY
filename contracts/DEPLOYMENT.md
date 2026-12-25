@@ -38,7 +38,7 @@ forge script script/DeployBaseGM.s.sol:DeployBaseGM \
   --sender "$EXPECTED_DEPLOYER"
 ```
 
-Replace `basegm-deployer` with the name of the keystore account you created. Confirm the simulated sender and deployment details before proceeding.
+Replace `basegm-deployer` with the name of the keystore account you created. The script reads Foundry's active caller context after `startBroadcast()` and requires both the broadcast sender and transaction origin to match `EXPECTED_DEPLOYER`. Confirm the simulated sender and deployment details before proceeding.
 
 ## Broadcast (spends Base ETH)
 
