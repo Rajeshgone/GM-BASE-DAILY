@@ -297,6 +297,32 @@ export default function Home() {
     }
   }
 
+  async function checkPendingReceipt() {
+    if (!txHash || !address) return;
+    try {
+      const provider = await getProvider();
+      const receipt = await provider.request({
+        method: "eth_getTransactionReceipt",
+        params: [txHash],
+      }) as { status?: string } | null;
+      if (!receipt) {
+        setMessage("Still pending on Base. Check the transaction link again shortly.");
+        return;
+      }
+      if (receipt.status?.toLowerCase() !== "0x1") {
+        await refreshStats(address, provider);
+        setStatus("error");
+        setMessage("The transaction reverted on Base. Your daily GM was not recorded.");
+        return;
+      }
+      await refreshStats(address, provider);
+      setStatus("success");
+      setMessage("GM confirmed on Base. Your onchain stats are up to date.");
+    } catch (error) {
+      setMessage(errorMessage(error));
+    }
+  }
+
   const busy = ["connecting", "confirming", "pending"].includes(status);
   const checkedIn = stats.checkedInToday;
   const buttonLabel = !IS_CONFIGURED
@@ -333,6 +359,7 @@ export default function Home() {
           </button>
           <p className={`status ${status === "error" ? "is-error" : ""}`} aria-live="polite">{message}</p>
           {txHash ? <a className="tx-link" href={`https://basescan.org/tx/${txHash}`} target="_blank" rel="noreferrer">View transaction on Basescan ↗</a> : null}
+          {status === "pending" && txHash ? <button className="check-tx-button" onClick={checkPendingReceipt}>Check confirmation</button> : null}
           <div className="stats-row">
             <div><strong>{stats.totalGMs}</strong><span>Your lifetime GMs</span></div>
             <div><strong>{stats.streak}</strong><span>Current streak</span></div>
