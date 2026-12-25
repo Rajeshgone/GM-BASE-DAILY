@@ -1,6 +1,12 @@
 name: Foundry Tests
 
 on:
+  push:
+    branches:
+      - feature/onchain-basegm-contract
+    paths:
+      - "contracts/**"
+      - ".github/workflows/foundry.yml"
   pull_request:
     paths:
       - "contracts/**"
@@ -34,3 +40,12 @@ jobs:
 
       - name: Run BaseGM tests
         run: forge test -vvv
+
+      - name: Print ABI method identifiers
+        run: forge inspect BaseGM methodIdentifiers
+
+      - name: Install Slither
+        run: pipx install slither-analyzer
+
+      - name: Run Slither static analysis
+        run: slither . --exclude-dependencies --fail-high

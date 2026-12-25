@@ -49,3 +49,20 @@ footer { max-width:1000px; margin:34px auto 0; padding:25px 28px 32px; display:f
 .builder-code { font-weight:700; }
 @media(max-width:640px) { .topbar{height:70px;padding:0 18px}.hero{padding-top:38px}.hero h1{font-size:55px}.hero-copy{font-size:15px}.gm-card{padding:24px 20px;border-radius:25px}.sun-wrap{width:70px;height:70px}.sun{font-size:46px}.trust-note{max-width:330px;line-height:1.7}footer{margin-top:12px;flex-direction:column;align-items:center;gap:7px} }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important} }
+
+.last-checkin { margin-top:14px; padding-top:12px; border-top:1px solid #edf0f7; color:#8794ad; font-size:11px; }
+.last-checkin strong { color:#38517d; }
+.leaderboard-note { width:min(720px,calc(100% - 32px)); margin:28px auto 0; padding:22px 24px; display:flex; align-items:center; justify-content:space-between; gap:24px; position:relative; z-index:2; border:1px solid rgba(0,82,255,.12); border-radius:20px; background:rgba(255,255,255,.66); box-shadow:0 12px 36px rgba(21,53,113,.06); text-align:left; }
+.leaderboard-note h2 { margin:6px 0 0; color:#1d3564; font-size:18px; letter-spacing:-.035em; }
+.leaderboard-note p { max-width:330px; margin:0; color:#7a88a6; font-size:12px; line-height:1.6; }
+@media(max-width:640px) { .leaderboard-note { flex-direction:column; align-items:flex-start; gap:10px; padding:19px; } .leaderboard-note p { max-width:none; } }
+
+.check-tx-button { margin-top:10px; padding:7px 12px; border:1px solid rgba(0,82,255,.18); border-radius:999px; color:#0754e8; background:#f5f8ff; font-size:11px; font-weight:750; cursor:pointer; }
+.check-tx-button:hover { background:#eaf1ff; }
+.check-tx-button:focus-visible { outline:3px solid rgba(0,82,255,.2); outline-offset:2px; }
+
+.leaderboard-list { width:100%; max-width:330px; margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px; }
+.leaderboard-list li { display:grid; grid-template-columns:24px 1fr auto; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; background:rgba(245,248,255,.82); color:#536789; font-size:12px; }
+.leaderboard-list .rank { color:#8a98b3; font-weight:850; }
+.leaderboard-list .leader-address { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.leaderboard-list strong { color:#1d3564; font-size:11px; }
