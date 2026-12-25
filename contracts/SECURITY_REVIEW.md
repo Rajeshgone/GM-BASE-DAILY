@@ -25,7 +25,7 @@ These findings are documented rather than suppressed. Slither's successful `--fa
 ### Product and operational risks
 
 1. **Sybil activity is not prevented.** A person can use multiple wallets. The rule is per wallet, not per human.
-2. **Leaderboard depends on an indexer.** The indexer must backfill `GMRecorded` from the deployment block, handle reorgs and idempotency, and rank by lifetime total.
+2. **Leaderboard depends on an indexer.** The frontend consumes `NEXT_PUBLIC_BASEGM_LEADERBOARD_API_URL` and validates/sorts its response, but a production indexer must still backfill `GMRecorded` from the deployment block, handle reorgs and idempotency, and rank by lifetime total.
 3. **No recovery or administrative override exists.** Lost wallets and mistaken check-ins cannot be corrected; this is intentional.
 4. **Packed per-user counters are `uint64`.** Their maximum is astronomically beyond practical usage, but checked arithmetic would revert if a counter ever reached its maximum.
 5. **No deployed address is configured yet.** The frontend is intentionally disabled until a verified Base Mainnet contract address is supplied.
