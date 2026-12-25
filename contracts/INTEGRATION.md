@@ -47,3 +47,29 @@
 - Verify source and compiler metadata on BaseScan after deployment.
 - Deployment must be signed by the user's wallet or secure local signer. Never commit private keys or expose them in frontend environment variables.
 - No deployment or transaction is submitted without the user's explicit approval of the final details.
+
+## Production indexer implementation
+
+- `GET /api/indexer` is a Vercel Cron endpoint protected by the server-only `CRON_SECRET` bearer token.
+- The indexer reads Base Mainnet JSON-RPC using `BASE_RPC_URL`, waits 20 blocks before indexing, and scans at most 500 blocks per invocation.
+- It decodes the `GMRecorded(address,uint256,uint256,uint256,uint256)` event and stores logs idempotently using the database unique key `(chain_id, contract_address, tx_hash, log_index)`.
+- Per-wallet lifetime totals are upserted from each event's on-chain `totalUserGMs` value. A checkpoint stores the last scanned block and its hash.
+- If the checkpoint block hash changes, the indexer rewinds 64 blocks, removes orphaned event rows, and rebuilds affected wallet totals from the remaining canonical event history.
+- `GET /api/leaderboard` returns `{ entries: [{ address, totalGMs }] }` from the server-side database connection. It does not expose the Supabase service-role key.
+- The Vercel cron is configured for every five minutes. Confirm the Vercel plan supports this schedule before production promotion.
+
+### Required Vercel environment variables
+
+Server-only (never prefix these with `NEXT_PUBLIC_`):
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `BASE_RPC_URL` (production Base Mainnet RPC endpoint)
+- `BASEGM_CONTRACT_ADDRESS`
+- `BASEGM_DEPLOYMENT_BLOCK`
+- `CRON_SECRET`
+
+Public:
+- `NEXT_PUBLIC_BASEGM_CONTRACT_ADDRESS` (same deployed address)
+- `NEXT_PUBLIC_BASEGM_LEADERBOARD_API_URL` (set to `/api/leaderboard` on the production app origin)
+
+The contract address and deployment block remain intentionally unset until the Base Mainnet deployment has been reviewed and approved. No contract deployment or production promotion is performed by adding this indexer code.
