@@ -40,3 +40,6 @@ jobs:
 
       - name: Run BaseGM tests
         run: forge test -vvv
+
+      - name: Print ABI method identifiers
+        run: forge inspect BaseGM methodIdentifiers
