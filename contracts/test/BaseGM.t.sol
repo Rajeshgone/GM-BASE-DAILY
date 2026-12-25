@@ -79,4 +79,32 @@ contract BaseGMTest is Test {
         vm.warp(block.timestamp + 1 days);
         assertFalse(gm.hasCheckedInToday(alice));
     }
+    function testCheckInImmediatelyAcrossUtcMidnight() public {
+        uint256 dayStart = (block.timestamp / 1 days) * 1 days;
+        vm.warp(dayStart + 1 days - 1);
+        vm.prank(alice);
+        gm.sayGM();
+        assertTrue(gm.hasCheckedInToday(alice));
+
+        vm.warp(dayStart + 1 days);
+        assertFalse(gm.hasCheckedInToday(alice));
+        vm.prank(alice);
+        gm.sayGM();
+
+        (, uint256 streak,) = gm.getUserStats(alice);
+        assertEq(streak, 2);
+        assertEq(gm.totalGMs(), 2);
+    }
+
+    function testGlobalStatsMatchSuccessfulCheckIns() public {
+        vm.prank(alice);
+        gm.sayGM();
+        vm.prank(bob);
+        gm.sayGM();
+
+        (uint256 users, uint256 allGMs) = gm.getGlobalStats();
+        assertEq(users, 2);
+        assertEq(allGMs, 2);
+    }
+
 }
