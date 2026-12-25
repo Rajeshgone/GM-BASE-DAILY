@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   foundry:
-    name: forge test (BaseGM)
+    name: forge build and test (BaseGM)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -37,6 +37,9 @@ jobs:
 
       - name: Show Foundry version
         run: forge --version
+
+      - name: Compile contracts, tests, and deployment scripts
+        run: forge build
 
       - name: Run BaseGM tests
         run: forge test -vvv
