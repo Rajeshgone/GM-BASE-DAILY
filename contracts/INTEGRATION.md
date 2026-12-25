@@ -34,7 +34,7 @@
 ## Leaderboard
 - Lifetime ranking must be built from indexed `GMRecorded` events.
 - The indexer must backfill from the deployment block, use idempotent key `(chainId, contract, txHash, logIndex)`, handle reorgs, and sort by latest `totalUserGMs` descending.
-- The frontend currently reports that the indexer is not configured; it does not invent or derive rankings from browser storage.
+- The frontend supports `NEXT_PUBLIC_BASEGM_LEADERBOARD_API_URL`, returning `{ entries: [{ address, totalGMs }] }`; it validates wallet addresses and decimal totals, sorts by lifetime GM count, and displays the top 10. The endpoint must be backed by a production indexer; the UI reports unavailable if it is not configured.
 - Before launch, configure a production indexer and connect its API to the leaderboard UI.
 
 ## Verification and release gates
