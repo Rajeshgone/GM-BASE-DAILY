@@ -35,11 +35,10 @@ These findings are documented rather than suppressed. Slither's successful `--fa
 - Foundry: 9 tests passed, 0 failed. Includes first check-in, duplicate rejection, consecutive streak, missed-day reset, user isolation, event emission, daily flag reset, exact UTC-midnight boundary, and global-stat consistency.
 - Solidity compilation: 0.8.24.
 - Slither: completed; 8 expected findings as described above; no high-severity finding blocked CI.
-- Frontend lint/build: tracked separately in GitHub Actions; must pass before merging.
+- Frontend lint/build: passed in GitHub Actions on the final frontend revision (ESLint and Next.js production build both successful).
 
 ## Release blockers
 
-- Confirm frontend lint and production build pass.
 - Configure and validate a production lifetime leaderboard indexer.
 - Independently review/audit the final contract and deployment bytecode.
 - Confirm final deployer address, gas estimate, Base Mainnet chain ID, and deployment transaction before signing.
