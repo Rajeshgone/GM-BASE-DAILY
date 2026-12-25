@@ -98,7 +98,7 @@ export default function Home() {
   const [stats, setStats] = useState<ChainStats>(EMPTY_STATS);
   const [refreshing, setRefreshing] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
-  const [leaderboardStatus, setLeaderboardStatus] = useState<"disabled" | "loading" | "ready" | "error">("disabled");
+  const [leaderboardStatus, setLeaderboardStatus] = useState<"disabled" | "loading" | "ready" | "error">(IS_CONFIGURED && LEADERBOARD_API_URL ? "loading" : "disabled");
 
   const providerLabel = useMemo(() => {
     if (!address) return "";
@@ -220,12 +220,8 @@ export default function Home() {
   }, [getProvider]);
 
   useEffect(() => {
-    if (!IS_CONFIGURED || !LEADERBOARD_API_URL) {
-      setLeaderboardStatus("disabled");
-      return;
-    }
+    if (!IS_CONFIGURED || !LEADERBOARD_API_URL) return;
     let cancelled = false;
-    setLeaderboardStatus("loading");
     fetch(LEADERBOARD_API_URL, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error(`Leaderboard service returned HTTP ${response.status}.`);
