@@ -60,3 +60,9 @@ footer { max-width:1000px; margin:34px auto 0; padding:25px 28px 32px; display:f
 .check-tx-button { margin-top:10px; padding:7px 12px; border:1px solid rgba(0,82,255,.18); border-radius:999px; color:#0754e8; background:#f5f8ff; font-size:11px; font-weight:750; cursor:pointer; }
 .check-tx-button:hover { background:#eaf1ff; }
 .check-tx-button:focus-visible { outline:3px solid rgba(0,82,255,.2); outline-offset:2px; }
+
+.leaderboard-list { width:100%; max-width:330px; margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px; }
+.leaderboard-list li { display:grid; grid-template-columns:24px 1fr auto; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; background:rgba(245,248,255,.82); color:#536789; font-size:12px; }
+.leaderboard-list .rank { color:#8a98b3; font-weight:850; }
+.leaderboard-list .leader-address { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.leaderboard-list strong { color:#1d3564; font-size:11px; }
