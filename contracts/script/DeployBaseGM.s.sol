@@ -6,8 +6,20 @@ import "../src/BaseGM.sol";
 /// @notice Foundry deployment script for Base Mainnet only.
 /// @dev Uses Foundry's configured signer/keystore; no private key is stored in this repository.
 interface Vm {
+    enum CallerMode {
+        None,
+        Broadcast,
+        RecurrentBroadcast,
+        Prank,
+        RecurrentPrank
+    }
+
     function envAddress(string calldata name) external view returns (address);
     function startBroadcast() external;
+    function readCallers()
+        external
+        view
+        returns (CallerMode callerMode, address msgSender, address txOrigin);
     function stopBroadcast() external;
 }
 
@@ -22,7 +34,17 @@ contract DeployBaseGM {
         require(expectedDeployer != address(0), "DeployBaseGM: missing EXPECTED_DEPLOYER");
 
         vm.startBroadcast();
-        require(msg.sender == expectedDeployer, "DeployBaseGM: unexpected deployer");
+
+        (Vm.CallerMode callerMode, address broadcastSender, address broadcastOrigin) =
+            vm.readCallers();
+        require(
+            callerMode == Vm.CallerMode.RecurrentBroadcast,
+            "DeployBaseGM: broadcast not active"
+        );
+        require(
+            broadcastSender == expectedDeployer && broadcastOrigin == expectedDeployer,
+            "DeployBaseGM: unexpected broadcast signer"
+        );
 
         deployed = new BaseGM();
 
