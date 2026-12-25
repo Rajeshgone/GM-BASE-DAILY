@@ -8,7 +8,7 @@ BaseGM is a daily GM check-in app for Base Mainnet. The smart contract enforces 
 - Contract source and Foundry tests are in `contracts/`.
 - Mainnet contract deployment has **not** happened yet.
 - The frontend stays in a safe unconfigured state until `NEXT_PUBLIC_BASEGM_CONTRACT_ADDRESS` is set to the verified Base Mainnet deployment address.
-- The lifetime leaderboard requires an event indexer; the UI clearly reports that it is not yet configured rather than showing fabricated rankings.
+- The lifetime leaderboard reads an optional public indexer endpoint configured with `NEXT_PUBLIC_BASEGM_LEADERBOARD_API_URL`. The endpoint must return `{ "entries": [{ "address": "0x…", "totalGMs": "123" }] }`; the UI validates and ranks the entries. No rankings are fabricated if the endpoint is absent.
 
 ## Product rules
 
