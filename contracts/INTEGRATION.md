@@ -50,13 +50,32 @@
 
 ## Production indexer implementation
 
-- `GET /api/indexer` is a Vercel Cron endpoint protected by the server-only `CRON_SECRET` bearer token.
+- `GET /api/indexer` is a server endpoint protected by the server-only `CRON_SECRET` bearer token. Supabase `pg_cron` + `pg_net` will invoke it every five minutes; Vercel Cron is not used.
 - The indexer reads Base Mainnet JSON-RPC using `BASE_RPC_URL`, waits 20 blocks before indexing, and scans at most 500 blocks per invocation.
 - It decodes the `GMRecorded(address,uint256,uint256,uint256,uint256)` event and stores logs idempotently using the database unique key `(chain_id, contract_address, tx_hash, log_index)`.
 - Per-wallet lifetime totals are upserted from each event's on-chain `totalUserGMs` value. A checkpoint stores the last scanned block and its hash.
 - If the checkpoint block hash changes, the indexer rewinds 64 blocks, removes orphaned event rows, and rebuilds affected wallet totals from the remaining canonical event history.
 - `GET /api/leaderboard` returns `{ entries: [{ address, totalGMs }] }` from the server-side database connection. It does not expose the Supabase service-role key.
-- The Vercel cron is configured for every five minutes. Confirm the Vercel plan supports this schedule before production promotion.
+- Scheduling uses the existing Supabase project: `pg_cron` and `pg_net` are enabled, and the matching bearer token is stored in Supabase Vault as `basegm_cron_secret`. The production cron job is intentionally not active until the PR is merged and the indexer endpoint is live. After merge and Vercel production deployment, activate it with:
+
+```sql
+select cron.schedule(
+  'basegm-indexer-every-five-minutes',
+  '*/5 * * * *',
+  $job$
+    select net.http_get(
+      url := 'https://gm-base-daily-ov39.vercel.app/api/indexer',
+      headers := jsonb_build_object(
+        'Authorization',
+        'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'basegm_cron_secret')
+      ),
+      timeout_milliseconds := 55000
+    );
+  $job$
+);
+```
+
+Check `cron.job` and `net._http_response` after activation. Do not activate before the production route exists and the contract address/deployment block are configured.
 
 ### Required Vercel environment variables
 
