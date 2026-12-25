@@ -1,44 +1,51 @@
 # BaseGM security review
 
-**Scope:** Static review of `contracts/src/BaseGM.sol` and its Foundry tests on the implementation branch. This is an engineering review, not a third-party audit or formal verification.
+**Scope:** Source-level engineering review of `contracts/src/BaseGM.sol`, Foundry tests, and frontend transaction flow. This is not a third-party audit or formal verification.
 
 ## Design and trust boundaries
 
-- The contract has no owner, admin role, privileged setter, proxy, delegatecall, external contract call, token transfer, or withdrawal path.
-- `sayGM` is non-payable and only updates the caller's own record plus aggregate counters.
-- The daily boundary is `block.timestamp / 1 days`, which is a UTC epoch-day calculation.
-- The contract emits `GMRecorded`; it deliberately does not store an enumerable wallet list or implement a ranked on-chain leaderboard.
-- Every caller pays their own transaction gas. There are no sponsored transactions or relayer permissions.
+- No owner/admin role, privileged setter, proxy, delegatecall, arbitrary external call, token transfer, withdrawal, or funds-custody path.
+- `sayGM` is non-payable and updates only the caller's record and global counters.
+- UTC day is `block.timestamp / 1 days`; the contract, not the device clock, enforces eligibility.
+- `GMRecorded` is the source event for the lifetime leaderboard. The contract does not enumerate wallet addresses.
+- The frontend sends a zero-value call to the configured contract, waits for a receipt, checks receipt status, then refreshes onchain reads.
+- The app does not request token approvals and does not store wallet secrets.
 
 ## Findings
 
-### No critical or high-risk issue identified in the reviewed source
+### No high-severity issue reported by the current Slither run
 
-The current implementation has a small attack surface: no external calls, no user-supplied destination, no custody of funds, and no privileged account.
+Slither completed successfully with `--fail-high`. It reported 8 findings across two detector categories:
+
+1. **Strict equality / `incorrect-equality`:** equality checks for the exact current UTC day and the immediately preceding UTC day. These comparisons are intentional because the business rule is one check-in per exact UTC calendar day; replacing them with inequalities would change the rule.
+2. **Timestamp / `timestamp`:** use of `block.timestamp` to derive and compare UTC epoch days. This is intentional for a UTC daily reset. Base's L2 timestamp is the authoritative chain clock; the UI does not decide eligibility using the local device date.
+
+These findings are documented rather than suppressed. Slither's successful `--fail-high` run does not replace manual review or an independent audit.
 
 ### Product and operational risks
 
-1. **Sybil activity is not prevented.** One address can only check in once per UTC day, but a person can use multiple addresses. This is consistent with wallet-based identity and should not be marketed as one check-in per human.
-2. **Leaderboard requires a reliable indexer.** The contract cannot enumerate mapping keys. A lifetime ranking must index `GMRecorded` events from the deployment block and handle reorgs/idempotency.
-3. **No recovery or administrative override exists.** Lost wallets, mistaken check-ins, and incorrect state cannot be changed. This is intentional for a minimal trustless contract.
-4. **Packed counters have a theoretical bound.** Per-user day, streak and GM totals are `uint64`. Reaching the counter limit is practically implausible, but a checked-arithmetic overflow would revert that wallet's future check-ins. Aggregate counters are `uint256`.
-5. **Timestamp follows Base block production.** UTC-day classification uses the L2 block timestamp. The app should display the UTC reset rule and rely on the contract rather than the device clock.
+1. **Sybil activity is not prevented.** A person can use multiple wallets. The rule is per wallet, not per human.
+2. **Leaderboard depends on an indexer.** The indexer must backfill `GMRecorded` from the deployment block, handle reorgs and idempotency, and rank by lifetime total.
+3. **No recovery or administrative override exists.** Lost wallets and mistaken check-ins cannot be corrected; this is intentional.
+4. **Packed per-user counters are `uint64`.** Their maximum is astronomically beyond practical usage, but checked arithmetic would revert if a counter ever reached its maximum.
+5. **No deployed address is configured yet.** The frontend is intentionally disabled until a verified Base Mainnet contract address is supplied.
 
-## Verification performed
+## Tests and checks performed
 
-- Foundry unit tests cover first check-in, same-day duplicate rejection, consecutive-day streaks, missed-day reset, user isolation, event emission, daily flag reset, UTC-midnight boundary, and global-stat consistency.
-- CI runs Solidity 0.8.24 compilation and `forge test -vvv`.
-- Static analyzer results should be appended after the Slither CI job completes.
+- Foundry: 9 tests passed, 0 failed. Includes first check-in, duplicate rejection, consecutive streak, missed-day reset, user isolation, event emission, daily flag reset, exact UTC-midnight boundary, and global-stat consistency.
+- Solidity compilation: 0.8.24.
+- Slither: completed; 8 expected findings as described above; no high-severity finding blocked CI.
+- Frontend lint/build: tracked separately in GitHub Actions; must pass before merging.
 
-## Release blockers / required before Mainnet deployment
+## Release blockers
 
-- Complete frontend integration and validate it against a locally deployed Anvil instance or an equivalent controlled EVM; no Base testnet deployment is required.
-- Run Slither and review all findings.
-- Obtain an independent smart-contract review/audit before relying on production state.
-- Confirm the exact compiled bytecode, constructor arguments (none), deployer address, gas estimate, and transaction target before the user signs.
-- Verify the deployed source and compiler settings on BaseScan.
-- Do not deploy until the user explicitly approves the final Mainnet deployment transaction.
+- Confirm frontend lint and production build pass.
+- Configure and validate a production lifetime leaderboard indexer.
+- Independently review/audit the final contract and deployment bytecode.
+- Confirm final deployer address, gas estimate, Base Mainnet chain ID, and deployment transaction before signing.
+- Verify the source and compiler settings on BaseScan after deployment.
+- Do not deploy until the user explicitly approves the exact Mainnet deployment transaction.
 
 ## Conclusion
 
-The reviewed contract is intentionally minimal and has no identified critical/high-risk issue in this source-level review. It is **not audited and not yet Mainnet-ready** until static-analysis results, frontend validation, independent review, and deployment checks are complete.
+The current contract is small and has a limited attack surface. The current automated checks have not reported a high-severity issue, but the implementation is **not audited and not ready for Mainnet deployment** until frontend CI passes, leaderboard indexing is implemented, and independent review/deployment checks are complete.
