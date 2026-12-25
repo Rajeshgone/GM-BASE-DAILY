@@ -78,7 +78,7 @@ grant all on public.basegm_leaderboard to service_role;
 grant all on public.basegm_indexer_checkpoints to service_role;
 grant all on public.basegm_indexer_block_hashes to service_role;
 grant all on public.basegm_indexer_locks to service_role;
-do $
+do $$
 declare
   event_id_sequence text;
 begin
@@ -87,8 +87,7 @@ begin
     execute format('grant usage, select on sequence %s to service_role', event_id_sequence);
   end if;
 end;
-$;
-
+$$;
 -- Atomic lease acquisition prevents overlapping Vercel/Supabase cron invocations.
 create or replace function public.try_acquire_basegm_indexer_lock(
   p_chain_id bigint,
