@@ -238,7 +238,7 @@ export default function Home() {
           return typeof candidate.address === "string"
             && /^0x[a-fA-F0-9]{40}$/.test(candidate.address)
             && (typeof candidate.totalGMs === "string" || typeof candidate.totalGMs === "number")
-            && /^\\d+$/.test(String(candidate.totalGMs));
+            && /^\d+$/.test(String(candidate.totalGMs));
         }).map((entry) => ({ address: entry.address, totalGMs: String(entry.totalGMs) }));
         entries.sort((a, b) => {
           const left = BigInt(a.totalGMs);
