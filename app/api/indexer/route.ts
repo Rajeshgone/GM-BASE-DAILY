@@ -123,6 +123,13 @@ export async function GET(request: NextRequest) {
   try {
     if (!authOk(request)) return jsonError("Unauthorized.", 401);
 
+    // Fail closed if BASE_RPC_URL points to a chain other than Base Mainnet.
+    const chainIdHex = await rpc<string>("eth_chainId", []);
+    if (BigInt(chainIdHex) !== BigInt(CHAIN_ID)) {
+      console.error("BaseGM indexer refused an RPC endpoint with an unexpected chain ID.");
+      return jsonError("Configured RPC endpoint is not connected to Base Mainnet (chain ID 8453).", 503);
+    }
+
     contract = requiredEnv("BASEGM_CONTRACT_ADDRESS").toLowerCase();
     if (!/^0x[a-f0-9]{40}$/.test(contract)) return jsonError("BASEGM_CONTRACT_ADDRESS is invalid.", 500);
     const deploymentBlock = Number(requiredEnv("BASEGM_DEPLOYMENT_BLOCK"));
@@ -254,7 +261,8 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("BaseGM indexer failed:", error);
-    return jsonError(error instanceof Error ? error.message : "Indexer failed.", 500);
+    // Keep provider URLs, database responses, and configuration details out of public responses.
+    return jsonError("Indexer temporarily unavailable. Check server logs for details.", 500);
   } finally {
     if (lockAcquired && contract && lockToken) {
       try {
