@@ -57,3 +57,4 @@ Deployment is a separate, explicit step. Review the final bytecode, deployer, ga
 ## Leaderboard indexing
 
 The contract emits `GMRecorded(user, utcDay, currentStreak, totalUserGMs, globalTotalGMs)`. A production indexer must backfill from the deployment block, process logs idempotently using `(chainId, contractAddress, txHash, logIndex)`, handle chain reorganizations, and rank users by their latest `totalUserGMs`. Do not calculate a lifetime leaderboard from localStorage.
+Vercel deployment retry
