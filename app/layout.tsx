@@ -9,16 +9,18 @@ const siteUrl = configuredUrl ||
     ? `https://${vercelProductionUrl}`
     : "http://localhost:3000");
 
+const farcasterBaseUrl = "https://gm-base-daily.vercel.app";
+
 const farcasterEmbed = JSON.stringify({
   version: "1",
-  imageUrl: "https://gm-base-daily-1riq.vercel.app/embed.png",
+  imageUrl: `${farcasterBaseUrl}/embed.png`,
   button: {
     title: "Say GM on Base",
     action: {
       type: "launch_miniapp",
       name: "BaseGM",
-      url: "https://gm-base-daily-1riq.vercel.app/?miniApp=true",
-      splashImageUrl: "https://gm-base-daily-1riq.vercel.app/splash.png",
+      url: `${farcasterBaseUrl}/?miniApp=true`,
+      splashImageUrl: `${farcasterBaseUrl}/splash.png`,
       splashBackgroundColor: "#F5F8FF",
     },
   },
