@@ -1,27 +1,27 @@
-  {
-    "accountAssociation": {
+{
+  "accountAssociation": {
     "header": "eyJmaWQiOjY3NDUwNiwidHlwZSI6ImN1c3RvZHkiLCJrZXkiOiIweDYxOUVCZTAyYzM5MGREMjAwMTcxN0RhMEI5MjQxMGMwMkMzYjhmNUQifQ",
-    "payload": "eyJkb21haW4iOiJnbS1iYXNlLWRhaWx5LTFyaXEudmVyY2VsLmFwcCJ9",
-    "signature": "sT5/L74KRTKI6TpKdAPN0OWdQAZg6XlVQsfu8+PV6x58unY3sTwU7dn17eWR+/wZJTbi0FvGbaie2IBv/3OCIRs="
+    "payload": "eyJkb21haW4iOiJnbS1iYXNlLWRhaWx5LnZlcmNlbC5hcHAifQ",
+    "signature": "kj0uAsHNFkDo+gbcmKC8W+VPPr+po9j74oc3yWWIJ34Sel8/WNVlA1ohTJtwLJ9Lgt7sd6ItqsIzdzVTMmNsHxw="
   },
   "miniapp": {
     "version": "1",
     "name": "BaseGM",
-    "homeUrl": "https://gm-base-daily-1riq.vercel.app/?miniApp=true",
-    "iconUrl": "https://gm-base-daily-1riq.vercel.app/icon-v2.png",
-    "splashImageUrl": "https://gm-base-daily-1riq.vercel.app/splash-v2.png",
+    "homeUrl": "https://gm-base-daily.vercel.app/?miniApp=true",
+    "iconUrl": "https://gm-base-daily.vercel.app/icon-v2.png",
+    "splashImageUrl": "https://gm-base-daily.vercel.app/splash-v2.png",
     "splashBackgroundColor": "#F5F8FF",
     "subtitle": "Daily onchain GM on Base",
     "description": "Turn your daily GM into a low-cost onchain moment on Base with verifiable ERC-8021 attribution.",
     "primaryCategory": "social",
     "tags": ["base", "gm", "onchain", "social"],
-    "heroImageUrl": "https://gm-base-daily-1riq.vercel.app/og.png",
+    "heroImageUrl": "https://gm-base-daily.vercel.app/og.png",
     "tagline": "Say GM. Make it onchain.",
     "ogTitle": "BaseGM",
     "ogDescription": "Say GM. Make it onchain on Base.",
-    "ogImageUrl": "https://gm-base-daily-1riq.vercel.app/og.png",
+    "ogImageUrl": "https://gm-base-daily.vercel.app/og.png",
     "requiredChains": ["eip155:8453"],
     "requiredCapabilities": ["wallet.getEthereumProvider"],
-    "canonicalDomain": "gm-base-daily-1riq.vercel.app"
+    "canonicalDomain": "gm-base-daily.vercel.app"
   }
 }
