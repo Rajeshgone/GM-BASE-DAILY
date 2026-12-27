@@ -4,3 +4,8 @@ node_modules
 .env*
 !.env.example
 npm-debug.log*
+
+# Foundry generated files
+contracts/broadcast/
+contracts/cache/
+contracts/out/

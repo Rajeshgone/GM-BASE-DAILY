@@ -111,10 +111,28 @@ export async function rpc<T>(method: string, params: unknown[]): Promise<T> {
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     cache: "no-store",
   });
-  if (!response.ok) throw new Error(`Base RPC returned HTTP ${response.status}.`);
-  const body = await response.json() as { result?: T; error?: { message?: string } };
-  if (body.error) throw new Error(`Base RPC error: ${body.error.message ?? "unknown error"}`);
-  if (body.result === undefined) throw new Error("Base RPC response did not include a result.");
+
+  const responseText = await response.text();
+
+  if (!response.ok) {
+    throw new Error(
+      `Base RPC HTTP ${response.status} for ${method}: ${responseText.slice(0, 500)}`
+    );
+  }
+
+  const body = JSON.parse(responseText) as {
+    result?: T;
+    error?: { message?: string };
+  };
+
+  if (body.error) {
+    throw new Error(`Base RPC error for ${method}: ${body.error.message ?? "unknown error"}`);
+  }
+
+  if (body.result === undefined) {
+    throw new Error(`Base RPC response missing result for ${method}.`);
+  }
+
   return body.result;
 }
 
