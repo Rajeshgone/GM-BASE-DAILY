@@ -14,7 +14,7 @@ export const maxDuration = 60;
 
 const CHAIN_ID = 8453;
 const CONFIRMATION_DEPTH = 20;
-const MAX_BLOCK_RANGE = 500;
+const MAX_BLOCK_RANGE = 10;
 const HASH_CHECKPOINT_INTERVAL = 20;
 
 type Checkpoint = {
