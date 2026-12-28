@@ -1,1 +1,10 @@
-{}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "basegm-indexer": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/indexer",
+      "requestMethod": "GET"
+    }
+  }
+}
